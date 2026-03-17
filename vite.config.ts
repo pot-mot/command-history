@@ -7,7 +7,7 @@ export default defineConfig({
     build: {
         lib: {
             entry: resolve(__dirname, 'src/index.ts'),
-            name: '@potmot/diff',
+            name: '@potmot/command-history',
             formats: ['es', 'umd'],
             fileName: 'index'
         },

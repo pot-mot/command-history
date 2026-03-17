@@ -1,19 +1,19 @@
 {
-  "name": "@potmot/diff",
+  "name": "@potmot/command-history",
   "private": false,
   "version": "0.0.0",
-  "description": "Lightweight deep diff tool for JavaScript objects and arrays.",
+  "description": "Lightweight history by command.",
   "keywords": [
-    "diff"
+    "history"
   ],
-  "homepage": "https://github.com/pot-mot/diff/blob/main/README.md",
+  "homepage": "https://github.com/pot-mot/command-history/blob/main/README.md",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pot-mot/diff.git",
+    "url": "git+https://github.com/pot-mot/command-history.git",
     "directory": "dist"
   },
   "bugs": {
-    "url": "https://github.com/pot-mot/diff/issues"
+    "url": "https://github.com/pot-mot/command-history/issues"
   },
   "type": "module",
   "license": "MIT",
@@ -58,5 +58,8 @@
     "vite": "^7.3.1",
     "vite-plugin-dts": "^4.5.4",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "mitt": "^3.0.1"
   }
 }

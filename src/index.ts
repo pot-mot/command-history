@@ -1,3 +1,19 @@
-export {deepEquals} from './deepEquals';
-export {arrayDiff} from './arrayDiff';
-export {objectDiff} from './objectDiff';
+export type {
+    CommandDefinition,
+    CustomCommandMap,
+    HistoryCommand,
+    HistoryCommandMap,
+    HistoryCommandOption,
+    SingleCommandData,
+    BatchCommandData,
+    CommandData,
+    BatchWithKey,
+    CommandChangeInput,
+    CommandHistoryEvents,
+    CommandHistory,
+    ErrorContext,
+    ErrorHandler,
+    CommandHistoryOptions,
+} from './commandHistory';
+
+export {useCommandHistory} from './commandHistory';
