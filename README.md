@@ -262,6 +262,38 @@ const selectiveErrorHandler: ErrorHandler<TodoListCommandMap> = (error, context)
 };
 ```
 
+### 错误常量
+
+所有可能的错误消息定义在 `ERROR_MESSAGES` 对象中，可直接导入使用：
+
+```typescript
+import { ERROR_MESSAGES } from '@potmot/command-history';
+```
+
+| 常量 | 值 | 触发场景 |
+|------|-----|---------|
+| `COMMAND_ALREADY_REGISTERED(key)` | `command ${key} is already registered` | 重复注册同名命令 |
+| `COMMAND_NOT_REGISTERED(key)` | `command ${key} is not registered` | 执行或注销未注册的命令 |
+| `EXECUTION_NESTING` | `Execution does not allow nesting` | 在 `applyAction`/`revertAction` 中嵌套调用 `executeCommand`、`undo` 或 `redo` |
+| `CLEAN_DURING_BATCH` | `Cannot clean during batch` | 在 `startBatch` 和 `stopBatch` 之间调用 `clean` |
+| `UNDO_DURING_BATCH` | `Cannot undo during batch` | 在 `startBatch` 和 `stopBatch` 之间调用 `undo` |
+| `REDO_DURING_BATCH` | `Cannot redo during batch` | 在 `startBatch` 和 `stopBatch` 之间调用 `redo` |
+| `STOP_BATCH_KEY_MISMATCH` | `stopBatch key is not match` | `stopBatch` 的键与当前批次的键不匹配 |
+
+**使用示例：**
+
+```typescript
+import { ERROR_MESSAGES } from '@potmot/command-history';
+
+try {
+    history.undo();
+} catch (error) {
+    if (error instanceof Error && error.message === ERROR_MESSAGES.UNDO_DURING_BATCH) {
+        console.log('当前在批量操作中，无法撤销');
+    }
+}
+```
+
 ## API 文档
 
 ### CommandMap

@@ -1,4 +1,5 @@
 import mitt, {type Emitter} from 'mitt';
+import {ERROR_MESSAGES} from './errors';
 
 export type CommandDefinition<ApplyOptions, RevertOptions = ApplyOptions> = {
     applyAction: (options: ApplyOptions) => RevertOptions;
@@ -182,20 +183,28 @@ export const useCommandHistory = <
     let currentBatch: BatchWithKey<CommandMap> | undefined;
 
     const clean = () => {
-        eventBus.emit('beforeClean');
+        try {
+            if (batchStack.length > 0) {
+                throw new Error(ERROR_MESSAGES.CLEAN_DURING_BATCH);
+            }
 
-        undoStack = [];
-        redoStack = [];
-        batchStack = [];
-        currentBatch = undefined;
+            eventBus.emit('beforeClean');
 
-        eventBus.emit('clean');
+            undoStack = [];
+            redoStack = [];
+            batchStack = [];
+            currentBatch = undefined;
+
+            eventBus.emit('clean');
+        } catch (error) {
+            handleError(error, {type: 'clean'});
+        }
     };
 
     let __executeFlag__ = false;
     const ifIsExecuteThrow = () => {
         if (__executeFlag__) {
-            throw new Error('Execution does not allow nesting');
+            throw new Error(ERROR_MESSAGES.EXECUTION_NESTING);
         }
     };
     const protectExecuteNest = <R>(action: () => R): R => {
@@ -214,7 +223,7 @@ export const useCommandHistory = <
     ) => {
         try {
             if (commandMap.has(key)) {
-                throw new Error(`command ${String(key)} is already registered`);
+                throw new Error(ERROR_MESSAGES.COMMAND_ALREADY_REGISTERED(key));
             }
 
             const applyWrapper = new Proxy(options.applyAction, {
@@ -243,7 +252,7 @@ export const useCommandHistory = <
         try {
             const command = commandMap.get(key);
             if (command === undefined) {
-                throw new Error(`command ${String(key)} is not registered`);
+                throw new Error(ERROR_MESSAGES.COMMAND_NOT_REGISTERED(key));
             }
 
             commandMap.delete(key);
@@ -273,7 +282,7 @@ export const useCommandHistory = <
 
             const command = commandMap.get(key);
             if (command === undefined) {
-                throw new Error(`command ${String(key)} is not registered`);
+                throw new Error(ERROR_MESSAGES.COMMAND_NOT_REGISTERED(key));
             }
 
             const revertOptions = command.applyAction(options);
@@ -344,7 +353,7 @@ export const useCommandHistory = <
     };
 
     const canUndo = () => {
-        return !__executeFlag__ && undoStack.length > 0;
+        return !__executeFlag__ && batchStack.length === 0 && undoStack.length > 0;
     };
 
     const undo = () => {
@@ -352,6 +361,9 @@ export const useCommandHistory = <
             eventBus.emit('beforeUndo');
 
             ifIsExecuteThrow();
+            if (batchStack.length > 0) {
+                throw new Error(ERROR_MESSAGES.UNDO_DURING_BATCH);
+            }
             if (!canUndo()) return;
 
             const commandData = undoStack.pop();
@@ -367,7 +379,7 @@ export const useCommandHistory = <
     };
 
     const canRedo = () => {
-        return !__executeFlag__ && redoStack.length > 0;
+        return !__executeFlag__ && batchStack.length === 0 && redoStack.length > 0;
     };
 
     const redo = () => {
@@ -375,6 +387,9 @@ export const useCommandHistory = <
             eventBus.emit('beforeRedo');
 
             ifIsExecuteThrow();
+            if (batchStack.length > 0) {
+                throw new Error(ERROR_MESSAGES.REDO_DURING_BATCH);
+            }
             if (!canRedo()) return;
 
             const commandData = redoStack.pop();
@@ -416,7 +431,7 @@ export const useCommandHistory = <
 
                 eventBus.emit('batchStop');
             } else {
-                throw new Error('stopBatch key is not match');
+                throw new Error(ERROR_MESSAGES.STOP_BATCH_KEY_MISMATCH);
             }
         } catch (error) {
             handleError(error, {type: 'batch', operation: 'stop'});

@@ -17,3 +17,4 @@ export type {
 } from './commandHistory';
 
 export {useCommandHistory} from './commandHistory';
+export {ERROR_MESSAGES} from './errors';

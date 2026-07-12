@@ -105,6 +105,117 @@ describe('useCommandHistory', () => {
                 'stopBatch key is not match',
             );
         });
+
+        it('prevents undo between startBatch and stopBatch', () => {
+            const batchKey = Symbol('batch');
+            history.startBatch(batchKey);
+
+            expect(() => history.undo()).toThrow('Cannot undo during batch');
+
+            history.stopBatch(batchKey);
+        });
+
+        it('prevents redo between startBatch and stopBatch', () => {
+            const batchKey = Symbol('batch');
+            history.startBatch(batchKey);
+
+            expect(() => history.redo()).toThrow('Cannot redo during batch');
+
+            history.stopBatch(batchKey);
+        });
+
+        it('prevents clean between startBatch and stopBatch', () => {
+            const batchKey = Symbol('batch');
+            history.startBatch(batchKey);
+
+            expect(() => history.clean()).toThrow('Cannot clean during batch');
+
+            // state preserved
+            expect(history.getBatchStack()).toHaveLength(1);
+
+            history.stopBatch(batchKey);
+        });
+
+        it('canUndo returns false during batch', () => {
+            const batchKey = Symbol('batch');
+            history.startBatch(batchKey);
+
+            expect(history.canUndo()).toBe(false);
+
+            history.stopBatch(batchKey);
+        });
+
+        it('canRedo returns false during batch', () => {
+            const batchKey = Symbol('batch');
+            history.startBatch(batchKey);
+
+            expect(history.canRedo()).toBe(false);
+
+            history.stopBatch(batchKey);
+        });
+
+        it('prevents undo in executeBatch action', () => {
+            const applyMock = vitest.fn();
+            const revertMock = vitest.fn();
+            history.registerCommand('testCommand', {
+                applyAction: applyMock,
+                revertAction: revertMock,
+            });
+
+            history.executeCommand('testCommand', {value: 1});
+
+            const batchKey = Symbol('batch');
+
+            expect(() =>
+                history.executeBatch(batchKey, () => {
+                    history.undo();
+                }),
+            ).toThrow('Cannot undo during batch');
+        });
+
+        it('prevents redo in nested batch outer window', () => {
+            const applyMock = vitest.fn();
+            const revertMock = vitest.fn();
+            history.registerCommand('testCommand', {
+                applyAction: applyMock,
+                revertAction: revertMock,
+            });
+
+            history.executeCommand('testCommand', {value: 1});
+            history.undo();
+
+            const outerBatch = Symbol('outer');
+            const innerBatch = Symbol('inner');
+
+            history.startBatch(outerBatch);
+            history.startBatch(innerBatch);
+            history.stopBatch(innerBatch);
+
+            // outer batch still open, redo should throw
+            expect(() => history.redo()).toThrow('Cannot redo during batch');
+
+            history.stopBatch(outerBatch);
+        });
+
+        it('prevents undo in executeAsyncBatch action', async () => {
+            const applyMock = vitest.fn();
+            const revertMock = vitest.fn();
+            history.registerCommand('testCommand', {
+                applyAction: applyMock,
+                revertAction: revertMock,
+            });
+
+            history.executeCommand('testCommand', {value: 1});
+
+            const batchKey = Symbol('batch');
+
+            await expect(async () =>
+                history.executeAsyncBatch(batchKey, async () => {
+                    await Promise.resolve();
+                    history.undo();
+                }),
+            ).rejects.toThrow('Cannot undo during batch');
+        });
     });
 
     describe('nested batches', () => {
